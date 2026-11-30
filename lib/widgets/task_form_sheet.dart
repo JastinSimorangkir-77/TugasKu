@@ -260,14 +260,35 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                           color: AppColors.primaryEmerald, size: 20),
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      isEditing ? 'Edit Tugas' : 'Tugas Baru',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        isEditing ? 'Edit Tugas' : 'Tugas Baru',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: 'Kembali',
+                      style: IconButton.styleFrom(
+                        backgroundColor: isDark
+                            ? AppColors.darkSurfaceElevated
+                            : const Color(0xFFF1F5F9),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 20,
                         color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
                       ),
                     ),
                   ],

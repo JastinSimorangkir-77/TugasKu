@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_colors.dart';
 import '../models/settings_model.dart';
+import '../models/subject_model.dart';
+import '../providers/filter_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/subject_provider.dart';
 import '../providers/task_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/notification_service.dart';
@@ -14,6 +17,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final subjects = ref.watch(subjectListProvider);
     final themeMode = ref.watch(themeProvider);
     final isDark = themeMode == ThemeMode.dark;
 
@@ -446,7 +450,34 @@ class SettingsScreen extends ConsumerWidget {
 
           const SizedBox(height: 22),
 
-          // 4. Manajemen Data & Pemeliharaan
+          // 4. Kelola Mata Pelajaran
+          _buildSectionHeader(
+            context,
+            title: 'Kelola Mata Pelajaran',
+            icon: Icons.menu_book_rounded,
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: borderColor),
+            ),
+            child: _buildActionTile(
+              icon: Icons.delete_sweep_rounded,
+              iconColor: AppColors.priorityMedium,
+              title: 'Hapus Mata Pelajaran',
+              subtitle:
+                  '${subjects.length} mapel aktif • Ketuk untuk memilih mapel yang ingin dihapus',
+              onTap: () => _showManageSubjectsSheet(context, isDark),
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // 5. Manajemen Data & Pemeliharaan
           _buildSectionHeader(
             context,
             title: 'Data & Pemeliharaan',
@@ -851,6 +882,8 @@ class SettingsScreen extends ConsumerWidget {
               await NotificationService.cancelAllNotifications();
               await StorageService.resetAllData();
               await ref.read(taskListProvider.notifier).resetAllTasks();
+              await ref.read(subjectListProvider.notifier).restoreDefaultSubjects();
+              ref.read(selectedSubjectProvider.notifier).state = null;
               ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
 
               if (context.mounted) {
@@ -1035,6 +1068,347 @@ class SettingsScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+
+  void _showManageSubjectsSheet(BuildContext context, bool isDark) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.72,
+          minChildSize: 0.45,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (_, scrollController) {
+            return Consumer(
+              builder: (consumerCtx, ref, _) {
+                final allSubjects = ref.watch(subjectListProvider);
+                final produktif = allSubjects
+                    .where((s) => s.category == SubjectCategory.produktif)
+                    .toList();
+                final umum = allSubjects
+                    .where((s) => s.category == SubjectCategory.umum)
+                    .toList();
+
+                final defaultIds =
+                    SubjectModel.defaultSubjects.map((s) => s.id).toSet();
+                final currentIds = allSubjects.map((s) => s.id).toSet();
+                final hasMissingDefaults =
+                    defaultIds.any((id) => !currentIds.contains(id));
+
+                final textPrimary = isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary;
+                final textSecondary = isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary;
+                final borderColor =
+                    isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+                return Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: borderColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.priorityMedium
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.menu_book_rounded,
+                              color: AppColors.priorityMedium,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Kelola Mata Pelajaran',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Pilih mapel yang tidak diperlukan untuk dihapus',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(sheetCtx),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (hasMissingDefaults)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () async {
+                              await ref
+                                  .read(subjectListProvider.notifier)
+                                  .restoreDefaultSubjects();
+                              if (!consumerCtx.mounted) return;
+                              ScaffoldMessenger.of(consumerCtx).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'Mapel bawaan yang terhapus berhasil dipulihkan.'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.restore_rounded, size: 16),
+                            label: const Text(
+                              'Pulihkan Mapel Bawaan',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.primaryEmerald,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: allSubjects.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  'Semua mata pelajaran telah dihapus.\nKetuk "Pulihkan Mapel Bawaan" di atas atau tambahkan mapel baru saat membuat tugas.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView(
+                              controller: scrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                              children: [
+                                if (produktif.isNotEmpty) ...[
+                                  _buildSubjectGroupTitle(
+                                    'Produktif Kejuruan',
+                                    produktif.length,
+                                    AppColors.subjectProduktif,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...produktif.map(
+                                    (subject) => _buildSubjectDeleteTile(
+                                      context: consumerCtx,
+                                      ref: ref,
+                                      subject: subject,
+                                      isDark: isDark,
+                                      textPrimary: textPrimary,
+                                      borderColor: borderColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                                if (umum.isNotEmpty) ...[
+                                  _buildSubjectGroupTitle(
+                                    'Mata Pelajaran Umum',
+                                    umum.length,
+                                    const Color(0xFF8B5CF6),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...umum.map(
+                                    (subject) => _buildSubjectDeleteTile(
+                                      context: consumerCtx,
+                                      ref: ref,
+                                      subject: subject,
+                                      isDark: isDark,
+                                      textPrimary: textPrimary,
+                                      borderColor: borderColor,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildSubjectGroupTitle(String title, int count, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '$title ($count)',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: color,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSubjectDeleteTile({
+    required BuildContext context,
+    required WidgetRef ref,
+    required SubjectModel subject,
+    required bool isDark,
+    required Color textPrimary,
+    required Color borderColor,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurfaceElevated : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: subject.color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(subject.icon, size: 18, color: subject.color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  subject.name,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+                Text(
+                  subject.isDefault ? 'Mapel bawaan' : 'Mapel kustom',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Hapus ${subject.name}',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (dialogCtx) => AlertDialog(
+                  title: Text('Hapus Mapel ${subject.name}?'),
+                  content: Text(
+                    'Mata pelajaran "${subject.name}" akan dihapus dari daftar filter dan form tambah tugas.',
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogCtx),
+                      child: const Text('Batal'),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.priorityUrgent,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () async {
+                        await ref
+                            .read(subjectListProvider.notifier)
+                            .deleteSubject(subject.id);
+                        if (ref.read(selectedSubjectProvider) == subject.name) {
+                          ref.read(selectedSubjectProvider.notifier).state =
+                              null;
+                        }
+                        if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  'Mapel "${subject.name}" berhasil dihapus.'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('Hapus'),
+                    ),
+                  ],
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.priorityUrgent,
+              size: 20,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

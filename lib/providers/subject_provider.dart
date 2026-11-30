@@ -35,8 +35,19 @@ class SubjectNotifier extends StateNotifier<List<SubjectModel>> {
     await StorageService.saveSubjects(updated);
   }
 
-  Future<void> deleteCustomSubject(String id) async {
-    final updated = state.where((s) => s.id != id || s.isDefault).toList();
+  Future<void> deleteSubject(String id) async {
+    final updated = state.where((s) => s.id != id).toList();
+    state = updated;
+    await StorageService.saveSubjects(updated);
+  }
+
+  Future<void> restoreDefaultSubjects() async {
+    final defaults = SubjectModel.defaultSubjects;
+    final existingIds = state.map((s) => s.id).toSet();
+    final missingDefaults = defaults.where((d) => !existingIds.contains(d.id)).toList();
+    if (missingDefaults.isEmpty) return;
+
+    final updated = [...state, ...missingDefaults];
     state = updated;
     await StorageService.saveSubjects(updated);
   }
