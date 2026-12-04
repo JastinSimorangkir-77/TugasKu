@@ -44,7 +44,8 @@ class _ProductivityChartState extends ConsumerState<ProductivityChart> {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        color: (isDark ? AppColors.darkSurface : AppColors.lightSurface)
+            .withValues(alpha: isDark ? 0.86 : 0.93),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,

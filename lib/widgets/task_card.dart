@@ -42,7 +42,8 @@ class TaskCard extends ConsumerWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          color: (isDark ? AppColors.darkSurface : AppColors.lightSurface)
+              .withValues(alpha: isDark ? 0.86 : 0.93),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: task.isCompleted

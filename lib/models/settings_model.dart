@@ -86,6 +86,7 @@ class AppSettingsModel {
   final String studentName;
   final String vocationalMajor;
   final int avatarIndex;
+  final String? profileImagePath;
 
   const AppSettingsModel({
     this.themeMode = ThemeMode.dark,
@@ -96,12 +97,16 @@ class AppSettingsModel {
     this.enableUrgentReminder = true,
     this.dailyReminderHour = 8,
     this.dailyReminderMinute = 0,
-    this.studentName = 'Siswa SMK Unggul',
+    this.studentName = 'Siswa SMK Jurusan',
     this.vocationalMajor = 'Rekayasa Perangkat Lunak',
     this.avatarIndex = 0,
+    this.profileImagePath,
   });
 
   SMKAvatarPreset get avatar => SMKAvatars.getPreset(avatarIndex);
+
+  bool get hasCustomPhoto =>
+      profileImagePath != null && profileImagePath!.isNotEmpty;
 
   AppSettingsModel copyWith({
     ThemeMode? themeMode,
@@ -115,6 +120,8 @@ class AppSettingsModel {
     String? studentName,
     String? vocationalMajor,
     int? avatarIndex,
+    String? profileImagePath,
+    bool clearProfileImagePath = false,
   }) {
     return AppSettingsModel(
       themeMode: themeMode ?? this.themeMode,
@@ -128,6 +135,9 @@ class AppSettingsModel {
       studentName: studentName ?? this.studentName,
       vocationalMajor: vocationalMajor ?? this.vocationalMajor,
       avatarIndex: avatarIndex ?? this.avatarIndex,
+      profileImagePath: clearProfileImagePath
+          ? null
+          : (profileImagePath ?? this.profileImagePath),
     );
   }
 
@@ -144,6 +154,7 @@ class AppSettingsModel {
       'studentName': studentName,
       'vocationalMajor': vocationalMajor,
       'avatarIndex': avatarIndex,
+      'profileImagePath': profileImagePath,
     };
   }
 
@@ -157,10 +168,11 @@ class AppSettingsModel {
       enableUrgentReminder: map['enableUrgentReminder'] as bool? ?? true,
       dailyReminderHour: map['dailyReminderHour'] as int? ?? 8,
       dailyReminderMinute: map['dailyReminderMinute'] as int? ?? 0,
-      studentName: map['studentName'] as String? ?? 'Siswa SMK Unggul',
+      studentName: map['studentName'] as String? ?? 'Siswa SMK Jurusan',
       vocationalMajor:
           map['vocationalMajor'] as String? ?? 'Rekayasa Perangkat Lunak',
       avatarIndex: map['avatarIndex'] as int? ?? 0,
+      profileImagePath: map['profileImagePath'] as String?,
     );
   }
 }

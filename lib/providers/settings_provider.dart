@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/settings_model.dart';
@@ -72,9 +73,36 @@ class SettingsNotifier extends StateNotifier<AppSettingsModel> {
   }
 
   void setAvatarIndex(int index) {
-    final updated = state.copyWith(avatarIndex: index);
+    _deleteOldProfileFile(state.profileImagePath);
+    final updated = state.copyWith(
+      avatarIndex: index,
+      clearProfileImagePath: true,
+    );
     state = updated;
     StorageService.saveSettings(updated);
+  }
+
+  void setProfileImagePath(String? path) {
+    if (state.profileImagePath != path) {
+      _deleteOldProfileFile(state.profileImagePath);
+    }
+    final updated = path == null || path.isEmpty
+        ? state.copyWith(clearProfileImagePath: true)
+        : state.copyWith(profileImagePath: path);
+    state = updated;
+    StorageService.saveSettings(updated);
+  }
+
+  void _deleteOldProfileFile(String? oldPath) {
+    if (oldPath == null || oldPath.isEmpty) return;
+    try {
+      final file = File(oldPath);
+      if (file.existsSync()) {
+        file.deleteSync();
+      }
+    } catch (_) {
+      // Ignore file deletion failures
+    }
   }
 }
 

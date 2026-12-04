@@ -10,6 +10,8 @@ import '../providers/task_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
+import '../widgets/interactive_ambient_background.dart';
+import '../widgets/profile_avatar.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -21,26 +23,34 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeProvider);
     final isDark = themeMode == ThemeMode.dark;
 
-    final bgColor = isDark ? AppColors.darkBackground : AppColors.lightBackground;
-    final cardColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final cardColor = (isDark ? AppColors.darkSurface : AppColors.lightSurface)
+        .withValues(alpha: isDark ? 0.86 : 0.93);
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        title: const Text(
-          'Pengaturan',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+    return InteractiveAmbientBackground(
+      isDark: isDark,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          elevation: 0,
+          title: const Text(
+            'Pengaturan',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        body: SafeArea(
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         children: [
           // 1. Profil Siswa SMK
           _buildSectionHeader(context, title: 'Profil Siswa SMK', icon: Icons.person_rounded),
@@ -53,59 +63,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                InkWell(
-                  onTap: () => _showAvatarPickerSheet(context, ref, settings, isDark),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: settings.avatar.gradient,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: settings.avatar.gradient.first.withValues(alpha: 0.35),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Icon(
-                            settings.avatar.icon,
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: -1,
-                        right: -1,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryEmerald,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: cardColor,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 10,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                ProfileAvatarBox(
+                  settings: settings,
+                  badgeBorderColor: cardColor,
+                  onTap: () => showProfilePhotoPickerSheet(context, ref),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -543,6 +504,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 
@@ -884,6 +847,7 @@ class SettingsScreen extends ConsumerWidget {
               await ref.read(taskListProvider.notifier).resetAllTasks();
               await ref.read(subjectListProvider.notifier).restoreDefaultSubjects();
               ref.read(selectedSubjectProvider.notifier).state = null;
+              ref.read(settingsProvider.notifier).setProfileImagePath(null);
               ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
 
               if (context.mounted) {
@@ -900,174 +864,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-
-  void _showAvatarPickerSheet(
-    BuildContext context,
-    WidgetRef ref,
-    AppSettingsModel settings,
-    bool isDark,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (bottomSheetCtx) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border(
-              top: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-              ),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Pilih Foto Profil Kejuruan',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(bottomSheetCtx),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Sesuaikan ikon profil dengan bidang keahlian SMK kamu.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                    ),
-              ),
-              const SizedBox(height: 18),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: SMKAvatars.presets.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.85,
-                ),
-                itemBuilder: (ctx, index) {
-                  final preset = SMKAvatars.presets[index];
-                  final isSelected = settings.avatarIndex == preset.id;
-
-                  return GestureDetector(
-                    onTap: () {
-                      ref.read(settingsProvider.notifier).setAvatarIndex(preset.id);
-                      Navigator.pop(bottomSheetCtx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Foto profil berhasil diubah: ${preset.label}'),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      );
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: preset.gradient,
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected ? Colors.white : Colors.transparent,
-                              width: isSelected ? 2.5 : 0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: preset.gradient.first.withValues(
-                                  alpha: isSelected ? 0.5 : 0.25,
-                                ),
-                                blurRadius: isSelected ? 10 : 4,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Icon(preset.icon, color: Colors.white, size: 26),
-                              if (isSelected)
-                                Positioned(
-                                  top: 3,
-                                  right: 3,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.check,
-                                      size: 10,
-                                      color: AppColors.primaryEmeraldDark,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          preset.label,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                            color: isSelected
-                                ? AppColors.primaryEmerald
-                                : (isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
